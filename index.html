@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PhishGuard — Simulateur de phishing éducatif</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --bg2: #181c27;
+    --bg3: #1e2334;
+    --border: rgba(255,255,255,0.08);
+    --border2: rgba(255,255,255,0.14);
+    --text: #e8eaf0;
+    --muted: #7a8099;
+    --accent: #4f7cff;
+    --accent2: #7b5cff;
+    --danger: #ff4d4d;
+    --warn: #f59e0b;
+    --ok: #22c55e;
+    --danger-bg: rgba(255,77,77,0.10);
+    --warn-bg: rgba(245,158,11,0.10);
+    --ok-bg: rgba(34,197,94,0.10);
+    --radius: 10px;
+    --radius-lg: 16px;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Inter', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    line-height: 1.6;
+  }
+
+  /* NAV */
+  nav {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 2rem; height: 58px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg);
+    position: sticky; top: 0; z-index: 100;
+  }
+  .logo { font-size: 17px; font-weight: 700; letter-spacing: -0.02em; display: flex; align-items: center; gap: 8px; }
+  .logo-icon { width: 28px; height: 28px; background: linear-gradient(135deg, var(--accent), var(--accent2)); border-radius: 7px; display: flex; align-items: center; justify-content: center; font-size: 15px; }
+  .nav-badge { font-size: 11px; background: var(--ok-bg); color: var(--ok); border: 1px solid rgba(34,197,94,0.25); border-radius: 20px; padding: 2px 10px; font-weight: 600; }
+
+  /* HERO */
+  .hero {
+    text-align: center;
+    padding: 4rem 1rem 3rem;
+    max-width: 640px;
+    margin: 0 auto;
+  }
+  .hero-tag {
+    display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: 0.1em;
+    text-transform: uppercase; color: var(--accent);
+    background: rgba(79,124,255,0.12); border: 1px solid rgba(79,124,255,0.25);
+    border-radius: 20px; padding: 4px 14px; margin-bottom: 1.2rem;
+  }
+  .hero h1 { font-size: clamp(26px, 5vw, 38px); font-weight: 800; letter-spacing: -0.03em; line-height: 1.15; margin-bottom: 1rem; }
+  .hero h1 span { background: linear-gradient(90deg, var(--accent), var(--accent2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+  .hero p { color: var(--muted); font-size: 15px; max-width: 480px; margin: 0 auto; }
+
+  /* APP CONTAINER */
+  .app { max-width: 860px; margin: 0 auto 4rem; padding: 0 1rem; }
+
+  /* TABS */
+  .tabs {
+    display: flex; gap: 4px;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 5px;
+    margin-bottom: 1.5rem;
+  }
+  .tab {
+    flex: 1; padding: 9px 12px; font-size: 13px; font-weight: 600;
+    cursor: pointer; border: none; background: transparent;
+    color: var(--muted); border-radius: 10px; transition: all 0.15s;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .tab.active { background: var(--bg3); color: var(--text); box-shadow: 0 1px 4px rgba(0,0,0,0.4); }
+  .tab:hover:not(.active) { color: var(--text); }
+  .tab svg { width: 15px; height: 15px; }
+
+  /* PANEL */
+  .panel { display: none; } .panel.active { display: block; }
+
+  /* CARDS */
+  .card {
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: var(--radius-lg); padding: 1.25rem 1.5rem; margin-bottom: 1rem;
+  }
+  .card-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.09em; color: var(--muted); margin-bottom: 1rem; }
+
+  /* FORM */
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media(max-width: 560px) { .row2 { grid-template-columns: 1fr; } }
+  .field { margin-bottom: 0.9rem; }
+  .field:last-child { margin-bottom: 0; }
+  .field label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 6px; letter-spacing: 0.03em; }
+  .field input, .field select, .field textarea {
+    width: 100%; background: var(--bg3); border: 1px solid var(--border2);
+    border-radius: var(--radius); padding: 9px 12px;
+    color: var(--text); font-size: 14px; font-family: inherit;
+    outline: none; transition: border-color 0.15s;
+    resize: vertical;
+  }
+  .field input:focus, .field select:focus, .field textarea:focus {
+    border-color: var(--accent);
+  }
+  .field select option { background: #1e2334; }
+
+  /* CHECKBOXES */
+  .checks-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .check-label {
+    display: flex; align-items: center; gap: 9px;
+    font-size: 13px; cursor: pointer; color: var(--text);
+    background: var(--bg3); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 9px 12px;
+    transition: border-color 0.15s;
+  }
+  .check-label:hover { border-color: var(--border2); }
+  .check-label input[type=checkbox] { accent-color: var(--accent); width: 15px; height: 15px; flex-shrink: 0; }
+  .check-desc { font-size: 11px; color: var(--muted); margin-top: 1px; }
+
+  /* BUTTONS */
+  .btn {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 10px 20px; border-radius: var(--radius);
+    font-size: 13px; font-weight: 600; cursor: pointer;
+    border: none; transition: all 0.15s;
+  }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: #3d6bf0; }
+  .btn-ghost { background: var(--bg3); color: var(--text); border: 1px solid var(--border2); }
+  .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+  .btn svg { width: 15px; height: 15px; }
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 1.2rem; }
+
+  /* EMAIL PREVIEW */
+  .email-shell {
+    border: 1px solid var(--border2);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    background: #1a1d2b;
+    font-family: 'Arial', sans-serif;
+  }
+  .email-toolbar {
+    background: #12151f;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .dot-red2 { width: 10px; height: 10px; border-radius: 50%; background: #ff5f57; }
+  .dot-yellow { width: 10px; height: 10px; border-radius: 50%; background: #febc2e; }
+  .dot-green2 { width: 10px; height: 10px; border-radius: 50%; background: #28c840; }
+  .email-from-bar {
+    padding: 12px 16px;
+    background: #141726;
+    border-bottom: 1px solid var(--border);
+  }
+  .email-meta-row { font-size: 12px; color: var(--muted); margin-bottom: 3px; }
+  .email-meta-row strong { color: var(--text); }
+  .email-subject-line { font-size: 16px; font-weight: 700; color: var(--text); padding: 12px 16px; border-bottom: 1px solid var(--border); }
+  .email-body {
+    padding: 20px 16px;
+    font-size: 14px;
+    line-height: 1.75;
+    color: #cdd1e0;
+    white-space: pre-wrap;
+    min-height: 120px;
+  }
+  .phish-link { color: #4f7cff; text-decoration: underline; cursor: pointer; word-break: break-all; }
+  .email-footer { padding: 10px 16px; border-top: 1px solid var(--border); background: #12151f; font-size: 11px; color: var(--muted); }
+
+  /* INDICATORS */
+  .indicator {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 10px 12px; border-radius: var(--radius);
+    margin-bottom: 7px; font-size: 13px;
+  }
+  .ind-icon { width: 18px; height: 18px; flex-shrink: 0; margin-top: 1px; }
+  .ind-danger { background: var(--danger-bg); color: #ff7070; }
+  .ind-warn { background: var(--warn-bg); color: #fbbf24; }
+  .ind-ok { background: var(--ok-bg); color: #4ade80; }
+
+  /* SCORE */
+  .score-grid { display: grid; grid-template-columns: 200px 1fr; gap: 1.5rem; align-items: start; }
+  @media(max-width:560px) { .score-grid { grid-template-columns: 1fr; } }
+  .score-center { text-align: center; }
+  .score-ring { position: relative; width: 130px; height: 130px; margin: 0 auto 0.75rem; }
+  .score-ring svg { transform: rotate(-90deg); }
+  .score-num {
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    font-size: 30px; font-weight: 800; letter-spacing: -0.03em;
+  }
+  .score-sublabel { font-size: 13px; color: var(--muted); }
+
+  .breakdown-row {
+    display: flex; align-items: center; gap: 8px;
+    padding: 8px 0; border-bottom: 1px solid var(--border);
+    font-size: 13px;
+  }
+  .breakdown-row:last-child { border-bottom: none; }
+  .dot8 { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .bpts { font-size: 11px; color: var(--muted); margin-left: auto; white-space: nowrap; }
+
+  .tip {
+    display: flex; gap: 10px; padding: 11px 14px;
+    border-radius: var(--radius); margin-bottom: 8px; font-size: 13px; align-items: flex-start;
+    border-left: 3px solid;
+  }
+  .tip-danger { background: var(--danger-bg); border-color: var(--danger); color: #ffaaaa; }
+  .tip-warn { background: var(--warn-bg); border-color: var(--warn); color: #fcd34d; }
+  .tip-ok { background: var(--ok-bg); border-color: var(--ok); color: #86efac; }
+  .tip svg { width: 16px; height: 16px; flex-shrink: 0; margin-top: 1px; }
+
+  /* INFO BOX */
+  .info-box {
+    display: flex; gap: 10px; align-items: flex-start;
+    padding: 12px 14px; border-radius: var(--radius);
+    background: rgba(79,124,255,0.07); border: 1px solid rgba(79,124,255,0.2);
+    font-size: 13px; color: #93b4ff; margin-top: 1rem;
+  }
+  .info-box svg { width: 16px; height: 16px; flex-shrink: 0; margin-top: 1px; }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="logo">
+    <div class="logo-icon">🎣</div>
+    PhishGuard
+  </div>
+  <span class="nav-badge">100% éducatif</span>
+</nav>
+
+<div class="hero">
+  <div class="hero-tag">Simulateur éducatif</div>
+  <h1>Apprenez à repérer<br><span>les emails de phishing</span></h1>
+  <p>Créez des scénarios réalistes, visualisez leur danger, et formez votre entourage à reconnaître les attaques.</p>
+</div>
+
+<div class="app">
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('build')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+      Créer le scénario
+    </button>
+    <button class="tab" onclick="switchTab('preview')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+      Aperçu email
+    </button>
+    <button class="tab" onclick="switchTab('score')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+      Score & conseils
+    </button>
+  </div>
+
+  <!-- ===== TAB BUILD ===== -->
+  <div id="panel-build" class="panel active">
+
+    <div class="card">
+      <div class="card-title">Type d'attaque</div>
+      <div class="row2">
+        <div class="field">
+          <label>Scénario</label>
+          <select id="attack-type" onchange="updateTemplate()">
+            <option value="banking">Banque / Fraude financière</option>
+            <option value="login">Vol de compte (Google, Apple…)</option>
+            <option value="prize">Gain / Loterie</option>
+            <option value="delivery">Colis / Livraison</option>
+            <option value="hr">RH / Entreprise interne</option>
+            <option value="custom">Personnalisé</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Niveau de sophistication</label>
+          <select id="sophistication" onchange="computeScore()">
+            <option value="1">Basique — erreurs évidentes</option>
+            <option value="2" selected>Intermédiaire — crédible</option>
+            <option value="3">Avancé — très convaincant</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Identité de l'expéditeur</div>
+      <div class="row2">
+        <div class="field">
+          <label>Nom affiché</label>
+          <input type="text" id="sender-name" placeholder="ex: Service Client BNP" oninput="computeScore()" />
+        </div>
+        <div class="field">
+          <label>Adresse email</label>
+          <input type="text" id="sender-email" placeholder="ex: securite@bnp-alert.com" oninput="computeScore()" />
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Contenu de l'email</div>
+      <div class="field">
+        <label>Objet</label>
+        <input type="text" id="subject" placeholder="Objet de l'email" oninput="computeScore()" />
+      </div>
+      <div class="field">
+        <label>Corps du message</label>
+        <textarea id="body" rows="8" placeholder="Rédigez le contenu de l'email…" oninput="computeScore()"></textarea>
+      </div>
+      <div class="field">
+        <label>URL du lien piégé</label>
+        <input type="text" id="phish-url" placeholder="ex: http://bnp-secure.xyz/verify" oninput="computeScore()" />
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Techniques d'ingénierie sociale</div>
+      <div class="checks-grid">
+        <label class="check-label">
+          <input type="checkbox" id="urg" checked onchange="computeScore()">
+          <div><div>Urgence / deadline</div><div class="check-desc">24h, immédiat, expiré…</div></div>
+        </label>
+        <label class="check-label">
+          <input type="checkbox" id="fear" checked onchange="computeScore()">
+          <div><div>Peur / menace</div><div class="check-desc">Suspension, blocage, fraude…</div></div>
+        </label>
+        <label class="check-label">
+          <input type="checkbox" id="authority" onchange="computeScore()">
+          <div><div>Autorité</div><div class="check-desc">Banque, admin, gouvernement…</div></div>
+        </label>
+        <label class="check-label">
+          <input type="checkbox" id="reward" onchange="computeScore()">
+          <div><div>Gain / récompense</div><div class="check-desc">Cadeau, remboursement…</div></div>
+        </label>
+        <label class="check-label">
+          <input type="checkbox" id="personalization" onchange="computeScore()">
+          <div><div>Personnalisation</div><div class="check-desc">Prénom, numéro de client…</div></div>
+        </label>
+        <label class="check-label">
+          <input type="checkbox" id="spoofing" onchange="computeScore()">
+          <div><div>Usurpation de domaine</div><div class="check-desc">Domaine ressemblant…</div></div>
+        </label>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="btn btn-primary" onclick="switchTab('preview')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+        Voir l'aperçu
+      </button>
+      <button class="btn btn-ghost" onclick="switchTab('score')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+        Analyser le score
+      </button>
+    </div>
+  </div>
+
+  <!-- ===== TAB PREVIEW ===== -->
+  <div id="panel-preview" class="panel">
+
+    <div class="card" style="padding:0; overflow:hidden;">
+      <div class="card-title" style="padding:1rem 1.5rem 0.5rem;">Aperçu de l'email simulé</div>
+      <div style="padding:0 1rem 1rem;">
+        <div class="email-shell">
+          <div class="email-toolbar">
+            <div class="dot-red2"></div>
+            <div class="dot-yellow"></div>
+            <div class="dot-green2"></div>
+            <span style="font-size:12px;color:#4a5176;margin-left:8px;">Boîte de réception — Client mail</span>
+          </div>
+          <div class="email-from-bar">
+            <div class="email-meta-row">De : <strong id="prev-sender"></strong> &lt;<span id="prev-email" style="color:#4f7cff;"></span>&gt;</div>
+            <div class="email-meta-row">À : <strong>victime@exemple.com</strong></div>
+          </div>
+          <div class="email-subject-line" id="prev-subject"></div>
+          <div class="email-body" id="prev-body"></div>
+          <div class="email-footer">⚠️ Cet email est une simulation éducative — aucun vrai email n'a été envoyé.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Indicateurs de phishing visibles</div>
+      <div id="indicators-list"></div>
+    </div>
+
+    <div class="actions">
+      <button class="btn btn-primary" onclick="switchTab('score')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+        Voir le score complet
+      </button>
+      <button class="btn btn-ghost" onclick="switchTab('build')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+        Modifier
+      </button>
+    </div>
+  </div>
+
+  <!-- ===== TAB SCORE ===== -->
+  <div id="panel-score" class="panel">
+
+    <div class="card">
+      <div class="score-grid">
+        <div class="score-center">
+          <div class="card-title">Score de danger</div>
+          <div class="score-ring">
+            <svg viewBox="0 0 130 130" width="130" height="130">
+              <circle cx="65" cy="65" r="54" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="12"/>
+              <circle id="score-arc" cx="65" cy="65" r="54" fill="none" stroke="#ff4d4d"
+                stroke-width="12" stroke-linecap="round"
+                stroke-dasharray="339.3" stroke-dashoffset="339.3"
+                style="transition: stroke-dashoffset 0.5s ease, stroke 0.4s ease;"/>
+            </svg>
+            <div class="score-num" id="score-display">0</div>
+          </div>
+          <div class="score-sublabel" id="score-label">—</div>
+        </div>
+
+        <div>
+          <div class="card-title">Décomposition</div>
+          <div id="score-breakdown"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Conseils & explications</div>
+      <div id="tips-list"></div>
+    </div>
+
+    <div class="info-box">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      <span>Ce simulateur est <strong>100% éducatif</strong>. Aucun email n'est réellement envoyé et aucune donnée ne quitte votre navigateur.</span>
+    </div>
+
+    <div class="actions">
+      <button class="btn btn-primary" onclick="switchTab('build')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.14"/></svg>
+        Nouveau scénario
+      </button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const TEMPLATES = {
+  banking: {
+    senderName: "Service Client BNP Paribas",
+    senderEmail: "securite@bnp-paribas-alert.com",
+    subject: "⚠️ Action requise : Votre compte a été suspendu",
+    body: "Cher client,\n\nNous avons détecté une activité suspecte sur votre compte. Veuillez confirmer votre identité dans les 24 heures pour éviter la suspension définitive de votre accès.\n\nCliquez ici pour sécuriser votre compte :\nhttp://bnp-secure-login.xyz/verify\n\nCordialement,\nLe Service Sécurité BNP Paribas",
+    url: "http://bnp-secure-login.xyz/verify",
+    checks: { urg: true, fear: true, authority: true, reward: false, personalization: false, spoofing: true }
+  },
+  login: {
+    senderName: "Google Sécurité",
+    senderEmail: "noreply@google-security-alert.net",
+    subject: "Connexion suspecte détectée sur votre compte Google",
+    body: "Bonjour,\n\nUne connexion depuis un nouvel appareil a été détectée sur votre compte Google.\nAppareil : Windows 11 — Moscou, Russie\n\nSi ce n'est pas vous, sécurisez votre compte immédiatement.\n\nSécuriser mon compte : https://google-accounts-verify.com/login\n\nL'équipe Google",
+    url: "https://google-accounts-verify.com/login",
+    checks: { urg: true, fear: true, authority: true, reward: false, personalization: false, spoofing: true }
+  },
+  prize: {
+    senderName: "Amazon Rewards France",
+    senderEmail: "rewards@amazon-winners-fr-2025.com",
+    subject: "🎁 Félicitations ! Vous avez été sélectionné — iPhone 16 Pro offert",
+    body: "Bonjour,\n\nVous avez été sélectionné parmi nos clients fidèles pour recevoir un iPhone 16 Pro GRATUIT !\n\nCette offre est valable 48 heures seulement. Réclamez votre cadeau maintenant :\nhttps://amazon-prizes-claim.ru/iphone16\n\nBonne chance,\nL'équipe Amazon Rewards",
+    url: "https://amazon-prizes-claim.ru/iphone16",
+    checks: { urg: true, fear: false, authority: false, reward: true, personalization: false, spoofing: true }
+  },
+  delivery: {
+    senderName: "Chronopost France",
+    senderEmail: "suivi@chronopost-livraison-info.com",
+    subject: "📦 Votre colis est en attente — frais de douane requis (2,99€)",
+    body: "Bonjour,\n\nVotre colis n° CP847291FR est retenu en douane. Des frais de 2,99€ sont nécessaires pour finaliser la livraison.\n\nPayez maintenant pour recevoir votre colis :\nhttp://chronopost-paiement.xyz/douane\n\nSi vous ne réglez pas sous 24h, le colis sera retourné à l'expéditeur.\n\nChronopost France",
+    url: "http://chronopost-paiement.xyz/douane",
+    checks: { urg: true, fear: true, authority: false, reward: false, personalization: false, spoofing: true }
+  },
+  hr: {
+    senderName: "Direction des Ressources Humaines",
+    senderEmail: "rh-admin@votre-entreprise-portail.com",
+    subject: "Action urgente : Mise à jour de vos coordonnées bancaires",
+    body: "Bonjour,\n\nSuite à la migration de notre système de paie, nous vous demandons de mettre à jour vos coordonnées bancaires avant le 20 du mois afin que votre salaire soit versé correctement.\n\nAccéder au portail RH sécurisé :\nhttps://portail-rh-interne.net/update-iban\n\nMerci de traiter cette demande en priorité.\n\nLa Direction RH",
+    url: "https://portail-rh-interne.net/update-iban",
+    checks: { urg: true, fear: true, authority: true, reward: false, personalization: false, spoofing: false }
+  },
+  custom: {
+    senderName: "", senderEmail: "", subject: "", body: "", url: "",
+    checks: { urg: false, fear: false, authority: false, reward: false, personalization: false, spoofing: false }
+  }
+};
+
+function updateTemplate() {
+  const t = TEMPLATES[document.getElementById('attack-type').value];
+  document.getElementById('sender-name').value = t.senderName;
+  document.getElementById('sender-email').value = t.senderEmail;
+  document.getElementById('subject').value = t.subject;
+  document.getElementById('body').value = t.body;
+  document.getElementById('phish-url').value = t.url;
+  ['urg','fear','authority','reward','personalization','spoofing'].forEach(id => {
+    document.getElementById(id).checked = t.checks[id];
+  });
+  computeScore();
+}
+
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach((t, i) => {
+    t.classList.toggle('active', ['build','preview','score'][i] === name);
+  });
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('panel-'+name).classList.add('active');
+  if(name === 'preview') updatePreview();
+  if(name === 'score') updateScore();
+}
+
+function updatePreview() {
+  const name = document.getElementById('sender-name').value || '(expéditeur)';
+  const email = document.getElementById('sender-email').value || 'email@domaine.com';
+  const subj = document.getElementById('subject').value || '(sans objet)';
+  const body = document.getElementById('body').value || '';
+  const url = document.getElementById('phish-url').value;
+
+  document.getElementById('prev-sender').textContent = name;
+  document.getElementById('prev-email').textContent = email;
+  document.getElementById('prev-subject').textContent = subj;
+
+  const bodyEl = document.getElementById('prev-body');
+  if(url) {
+    const escaped = body.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    bodyEl.innerHTML = escaped.replace(/(https?:\/\/[^\s]+)/g, m => `<a class="phish-link" href="#" onclick="return false;">${m}</a>`);
+  } else {
+    bodyEl.textContent = body;
+  }
+
+  const inds = [];
+  const em = email.toLowerCase();
+  const bTxt = body.toLowerCase();
+  const s = subj.toLowerCase();
+
+  if(em.includes('.xyz') || em.includes('.ru') || em.includes('-alert') || em.includes('-info') || em.includes('paiement') || em.includes('winners')) {
+    inds.push(['danger', 'Domaine de l\'expéditeur suspect ou usurpé (pas le domaine officiel)']);
+  }
+  if(s.includes('urgent') || s.includes('suspend') || s.includes('imméd') || /[⚠🎁📦]/.test(subj)) {
+    inds.push(['warn', 'Objet alarmiste ou avec emojis pour forcer l\'attention']);
+  }
+  if(bTxt.includes('24 heure') || bTxt.includes('48h') || bTxt.includes('immédiatement') || bTxt.includes('expiré')) {
+    inds.push(['danger', 'Pression temporelle pour vous empêcher de réfléchir']);
+  }
+  if(url && (url.includes('.xyz') || url.includes('.ru') || url.includes('verify') || url.includes('secure-login') || url.includes('paiement') || url.includes('winners'))) {
+    inds.push(['danger', 'URL du lien différente du domaine officiel de l\'entreprise']);
+  }
+  if(!inds.length) inds.push(['ok', 'Aucun indicateur évident — cet email est peu suspect visuellement']);
+
+  document.getElementById('indicators-list').innerHTML = inds.map(([type, text]) => {
+    const icon = type === 'danger' ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>` :
+      type === 'warn' ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>` :
+      `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>`;
+    return `<div class="indicator ind-${type}"><div class="ind-icon">${icon}</div><span>${text}</span></div>`;
+  }).join('');
+}
+
+function getScore() {
+  let s = 0;
+  const email = document.getElementById('sender-email').value.toLowerCase();
+  const subj = document.getElementById('subject').value.toLowerCase();
+  const body = document.getElementById('body').value.toLowerCase();
+  const url = document.getElementById('phish-url').value.toLowerCase();
+  const soph = parseInt(document.getElementById('sophistication').value);
+
+  if(email.includes('.xyz') || email.includes('.ru')) s += 20;
+  else if(email.includes('-alert') || email.includes('-secure') || email.includes('verify') || email.includes('winners') || email.includes('paiement')) s += 15;
+  else if(email.includes('noreply') || email.length > 35) s += 8;
+
+  if(subj.includes('urgent') || subj.includes('suspend') || subj.includes('imméd')) s += 15;
+  if(/[⚠🎁📦]/.test(document.getElementById('subject').value)) s += 5;
+
+  if(body.includes('24 heure') || body.includes('48h') || body.includes('immédiat')) s += 10;
+  if(body.includes('cliquez') || body.includes('vérifi') || body.includes('confirm')) s += 8;
+
+  if(url.includes('.xyz') || url.includes('.ru')) s += 20;
+  else if(url.includes('verify') || url.includes('secure-login') || url.includes('paiement') || url.includes('update')) s += 15;
+
+  if(document.getElementById('urg').checked) s += 5;
+  if(document.getElementById('fear').checked) s += 8;
+  if(document.getElementById('authority').checked) s += 6;
+  if(document.getElementById('reward').checked) s += 5;
+  if(document.getElementById('personalization').checked) s += 4;
+  if(document.getElementById('spoofing').checked) s += 7;
+
+  s += (soph - 1) * 5;
+  return Math.min(100, Math.round(s));
+}
+
+function computeScore() { return getScore(); }
+
+function updateScore() {
+  const score = getScore();
+  const circ = 2 * Math.PI * 54;
+  const offset = circ - (score / 100) * circ;
+  document.getElementById('score-arc').style.strokeDashoffset = Math.round(offset);
+  document.getElementById('score-display').textContent = score;
+
+  let color, label;
+  if(score >= 70) { color = '#ff4d4d'; label = 'Très dangereux — très susceptible de tromper'; }
+  else if(score >= 40) { color = '#f59e0b'; label = 'Modérément dangereux — pourrait tromper'; }
+  else { color = '#22c55e'; label = 'Peu dangereux — relativement facile à repérer'; }
+  document.getElementById('score-arc').setAttribute('stroke', color);
+  document.getElementById('score-display').style.color = color;
+  document.getElementById('score-label').textContent = label;
+
+  const email = document.getElementById('sender-email').value.toLowerCase();
+  const url = document.getElementById('phish-url').value.toLowerCase();
+  const subj = document.getElementById('subject').value.toLowerCase();
+  const body = document.getElementById('body').value.toLowerCase();
+
+  const rows = [];
+  if(email.includes('.xyz') || email.includes('.ru') || email.includes('-alert') || email.includes('secure')) rows.push(['red', 'Domaine email usurpé / suspect', '+15–20 pts']);
+  if(/[⚠🎁📦]/.test(document.getElementById('subject').value) || subj.includes('urgent') || subj.includes('suspend')) rows.push(['amber', 'Objet alarmiste ou trompeur', '+10–20 pts']);
+  if(body.includes('24 heure') || body.includes('immédiat')) rows.push(['amber', 'Pression temporelle dans le contenu', '+10 pts']);
+  if(url.includes('.xyz') || url.includes('.ru') || url.includes('verify') || url.includes('paiement')) rows.push(['red', 'URL du lien piégé suspect', '+15–20 pts']);
+  const active = ['urg','fear','authority','reward','personalization','spoofing'].filter(id => document.getElementById(id).checked);
+  if(active.length) rows.push(['green', `${active.length} technique(s) d'ingénierie sociale`, `+${active.length * 5} pts`]);
+
+  document.getElementById('score-breakdown').innerHTML = rows.map(([col, text, pts]) =>
+    `<div class="breakdown-row"><div class="dot8" style="background:${col==='red'?'#ff4d4d':col==='amber'?'#f59e0b':'#22c55e'}"></div><span style="font-size:13px;">${text}</span><span class="bpts">${pts}</span></div>`
+  ).join('') || '<p style="font-size:13px;color:var(--muted);">Aucun indicateur fort détecté.</p>';
+
+  const tips = [];
+  if(email.includes('.xyz') || email.includes('.ru') || email.includes('-')) {
+    tips.push(['danger', 'Vérifiez toujours le domaine exact de l\'expéditeur. "bnp-paribas-alert.com" n\'est PAS "bnpparibas.com". Les fraudeurs enregistrent des domaines ressemblants.']);
+  }
+  if(url.includes('.xyz') || url.includes('verify') || url.includes('secure')) {
+    tips.push(['danger', 'Ne cliquez jamais sur un lien sans vérifier l\'URL complète. Survolez le lien avant de cliquer — l\'adresse réelle s\'affiche en bas de votre navigateur.']);
+  }
+  if(body.includes('24 heure') || body.includes('immédiat')) {
+    tips.push(['warn', 'Les emails légitimes ne vous donnent presque jamais des ultimatums en 24h. L\'urgence est une technique pour vous empêcher de réfléchir : prenez toujours le temps de vérifier.']);
+  }
+  if(document.getElementById('authority').checked) {
+    tips.push(['warn', 'Même si l\'email semble venir d\'une banque ou d\'une institution, contactez-les directement via leur site officiel ou numéro de téléphone — jamais via les liens de l\'email.']);
+  }
+  if(document.getElementById('personalization').checked) {
+    tips.push(['warn', 'Un email qui vous appelle par votre prénom n\'est pas forcément légitime — les fraudeurs achètent des bases de données avec ces informations.']);
+  }
+  if(score < 40) {
+    tips.push(['ok', 'Cet email est relativement facile à détecter. Activez plus de techniques d\'ingénierie sociale ou utilisez un domaine usurpé pour créer un scénario plus réaliste.']);
+  }
+  if(score >= 70) {
+    tips.push(['ok', 'Excellent scénario de simulation ! En conditions réelles, cet email pourrait tromper de nombreuses personnes. Utilisez-le pour sensibiliser vos proches ou vos collègues.']);
+  }
+
+  const iconMap = {
+    danger: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>`,
+    warn: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`,
+    ok: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>`
+  };
+
+  document.getElementById('tips-list').innerHTML = tips.map(([type, text]) =>
+    `<div class="tip tip-${type}">${iconMap[type]}<span>${text}</span></div>`
+  ).join('') || '<p style="font-size:13px;color:var(--muted);">Remplissez les champs pour obtenir des conseils personnalisés.</p>';
+}
+
+updateTemplate();
+</script>
+</body>
+</html>
